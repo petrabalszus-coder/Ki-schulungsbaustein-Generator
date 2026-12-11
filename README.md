@@ -4,7 +4,7 @@ Abschlussprojekt der Weiterbildung zur **KI-Integrationsmanagerin** (Dezember 20
 
 Drei n8n-Workflows erstellen auf der Grundlage einer verifizierten Wissensbasis einsatzbereite Schulungsmaterialien zur Einführung von KI im Unternehmen: eine Präsentation inklusive Sprechtext sowie ein einseitiges Kurzinfo-Blatt (Quick-Info). Bevor Inhalte in die Bibliothek aufgenommen werden, müssen sie von einer Person freigegeben werden.
 
-![Architektur](docs/architektur.png)
+![Architektur](architektur.png)
 
 ## Projektziel
 
@@ -30,7 +30,7 @@ Diese Materialien unterstützen meine Arbeit als Beraterin für KI-Integration i
 | **Notion** | Wissensdatenbank (Kernaussagen) und Bibliothek der fertigen Bausteine |
 | **Google Drive, Slides, Docs** | Lernskripte, Vorlagen und einsatzbereite Bausteine |
 | **Gmail** | Freigabe-Mails und Hinweis-Mails bei einem Stopp |
-| Optional: **Claude Haiku 5.5** | Alternatives Hauptmodell (`workflows/optional/`) |
+| Optional: **Claude Haiku 5.5** | Alternatives Hauptmodell (`B_Lerneinheiten_KI-Schulung_Claude-Haiku.json`) |
 
 ## Workflow
 
@@ -81,16 +81,16 @@ C ist ein Unter-Workflow und wird **nur über B** gestartet. So lässt er sich s
 ## Screenshots
 
 ### Workflow A
-![Workflow A](screenshots/workflow-a.png)
+![Workflow A](workflow-a.png)
 
 ### Workflow B
-![Workflow B](screenshots/workflow-b.png)
+![Workflow B](workflow-b.png)
 
 ### Workflow C
-![Workflow C](screenshots/workflow-c.png)
+![Workflow C](workflow-c.png)
 
 ### Ergebnis: Folienvorlage
-![Folienvorschau](docs/folien_vorschau.jpg)
+![Folienvorschau](folien_vorschau.jpg)
 
 ## Herausforderungen
 
@@ -114,7 +114,7 @@ C ist ein Unter-Workflow und wird **nur über B** gestartet. So lässt er sich s
    ```
    docker run -d --name qdrant -p 6333:6333 -v qdrant_daten:/qdrant/storage --restart unless-stopped qdrant/qdrant
    ```
-2. In n8n die drei Dateien aus `workflows/` importieren.
+2. In n8n die Dateien `A_Wissensbasis_indexieren.json`, `B_Lerneinheiten_KI-Schulung.json` und `C_Folienerstellung.json` importieren.
 3. Zugangsdaten in n8n anlegen: Google (OAuth), Gmail, Notion, Groq, Gemini.
 4. Platzhalter ersetzen:
 
@@ -126,19 +126,25 @@ C ist ein Unter-Workflow und wird **nur über B** gestartet. So lässt er sich s
    | `HIER_ID_VON_WORKFLOW_C` | B, letzter Knoten |
    | `HIER_ID_FOLIENVORLAGE`, `HIER_ID_QUICKINFO_VORLAGE`, `HIER_ORDNER_ID_BIBLIOTHEK` | C, „Konfiguration C“ |
 
-5. Vorlagen aus `vorlagen/` nach Google Drive hochladen und dabei in Google-Formate umwandeln.
-6. Notion-Datenbank mit den Spalten aus `beispieldaten/wissensbasis_beispiel.csv` anlegen und für die n8n-Integration freigeben.
+5. `Folienvorlage_Schulungsbaustein.pptx` und `Quick-Info_Vorlage.html` nach Google Drive hochladen und dabei in Google-Formate umwandeln.
+6. Notion-Datenbank mit den Spalten aus `wissensbasis_beispiel.csv` anlegen und für die n8n-Integration freigeben.
 7. A ausführen, dann B über das Formular testen.
 
-## Ordnerstruktur
+## Dateien
 
-```
-workflows/        A, B, C als n8n-JSON (+ optional B mit Claude Haiku)
-vorlagen/         Folienvorlage (PowerPoint) und Quick-Info-Vorlage (HTML)
-beispieldaten/    Beispiel-Einträge der Wissensbasis, Layout-Beispiel der Folien
-docs/             Architekturbild, Testprotokoll
-screenshots/      Bilder der Workflows in n8n
-```
+| Datei | Inhalt |
+|---|---|
+| `A_Wissensbasis_indexieren.json` | Workflow A |
+| `B_Lerneinheiten_KI-Schulung.json` | Workflow B (Hauptmodell Groq) |
+| `B_Lerneinheiten_KI-Schulung_Claude-Haiku.json` | Workflow B, optional mit Claude Haiku |
+| `C_Folienerstellung.json` | Workflow C |
+| `Folienvorlage_Schulungsbaustein.pptx` | Folienvorlage mit Platzhaltern |
+| `Quick-Info_Vorlage.html` | Vorlage für das Kurzinfo-Blatt |
+| `wissensbasis_beispiel.csv` | Beispiel-Einträge der Wissensbasis |
+| `Layout-Beispiel_Folien.pdf` | Layout-Beispiel der Folien |
+| `architektur.png`, `architektur.svg` | Architekturbild |
+| `testprotokoll.md` | Testfälle und Testläufe |
+| `workflow-a.png`, `workflow-b.png`, `workflow-c.png` | Screenshots der Workflows in n8n |
 
 ## Hinweise
 
