@@ -1,0 +1,367 @@
+{
+  "name": "v4-C Folienerstellung (Unter-Workflow)",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "753b16fd-278b-4134-8da4-afdff3ab0986",
+      "name": "Start (von Workflow B)",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3a59ef01-add9-4268-9c30-e6e2c3152aeb",
+              "name": "folienvorlage_id",
+              "value": "HIER_ID_FOLIENVORLAGE",
+              "type": "string"
+            },
+            {
+              "id": "99e69f32-5f7d-4ac5-b109-fe3a5ccbadd6",
+              "name": "quickinfo_vorlage_id",
+              "value": "HIER_ID_QUICKINFO_VORLAGE",
+              "type": "string"
+            },
+            {
+              "id": "49dd431c-68d2-4107-93c1-8af947ea6cbe",
+              "name": "ordner_id",
+              "value": "HIER_ORDNER_ID_BIBLIOTHEK",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "f246aa94-d39d-4ee0-b0f9-d959ef8d4b6e",
+      "name": "Konfiguration C",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $('Konfiguration C').first().json.folienvorlage_id }}/copy",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $('Start (von Workflow B)').first().json.dateiname + ' (Folien)', parents: [$('Konfiguration C').first().json.ordner_id] }) }}",
+        "options": {}
+      },
+      "id": "e6390374-76dd-421e-bff4-162e9948e6d7",
+      "name": "Folien-Vorlage kopieren",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $('Konfiguration C').first().json.quickinfo_vorlage_id }}/copy",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $('Start (von Workflow B)').first().json.dateiname + ' (Quick-Info)', parents: [$('Konfiguration C').first().json.ordner_id] }) }}",
+        "options": {}
+      },
+      "id": "e3ceee40-704b-47c5-a94f-9f493da205a2",
+      "name": "Quick-Info-Vorlage kopieren",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://slides.googleapis.com/v1/presentations/{{ $('Folien-Vorlage kopieren').first().json.id }}:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSlidesOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Start (von Workflow B)').first().json.slidesBody) }}",
+        "options": {}
+      },
+      "id": "90ce2fd3-a1c2-4f9a-9ccd-c0b8aa7e3c63",
+      "name": "Folien füllen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://docs.googleapis.com/v1/documents/{{ $('Quick-Info-Vorlage kopieren').first().json.id }}:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDocsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Start (von Workflow B)').first().json.docsBody) }}",
+        "options": {}
+      },
+      "id": "74b1bc13-3468-46fc-8e83-9d2e5177bf21",
+      "name": "Quick-Info füllen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "={{ $('Start (von Workflow B)').first().json.freigabe_email }}",
+        "subject": "=Freigabe: Schulungsbaustein „{{ $('Start (von Workflow B)').first().json.titel }}“",
+        "message": "=Neuer Schulungsbaustein zur Freigabe: {{ $('Start (von Workflow B)').first().json.titel }}\nLerneinheit: {{ $('Start (von Workflow B)').first().json.lerneinheit }}\n\nFolien ansehen: https://docs.google.com/presentation/d/{{ $('Folien-Vorlage kopieren').first().json.id }}/edit\nQuick-Info ansehen: https://docs.google.com/document/d/{{ $('Quick-Info-Vorlage kopieren').first().json.id }}/edit\n\nHinweise der Prüfung:\n{{ $('Start (von Workflow B)').first().json.warnungen_text }}\n\nQuellen: {{ $('Start (von Workflow B)').first().json.quellen }}\n\nBitte Fakten, Quellen und Verständlichkeit prüfen. Nach der Freigabe: Folien als PPTX herunterladen und Audio in PowerPoint einsprechen.",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Freigeben",
+            "disapproveLabel": "Ablehnen"
+          }
+        },
+        "options": {}
+      },
+      "id": "329fde09-c5bb-4f5d-8170-baca0bb029a0",
+      "name": "Freigabe per Mail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1320,
+        300
+      ],
+      "webhookId": "471aba08-f166-4306-a8d1-f36e17672a9a"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9bead773-e65d-43e4-80ad-969f8b6ac87e",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "ccc4222a-df5e-4008-9856-2ae32c2940a1",
+      "name": "Freigegeben?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "HIER_NOTION_DATENQUELLE_ID",
+          "mode": "id"
+        },
+        "title": "={{ $('Start (von Workflow B)').first().json.titel }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Typ|select",
+              "selectValue": "Schulungsbaustein"
+            },
+            {
+              "key": "Status|select",
+              "selectValue": "Zur Prüfung"
+            },
+            {
+              "key": "Inhalt|rich_text",
+              "textContent": "=Lerneinheit: {{ $('Start (von Workflow B)').first().json.lerneinheit }}\n{{ $('Start (von Workflow B)').first().json.zusammenfassung }}\nFolien (PPTX): https://docs.google.com/presentation/d/{{ $('Folien-Vorlage kopieren').first().json.id }}/export/pptx\nQuick-Info (PDF): https://docs.google.com/document/d/{{ $('Quick-Info-Vorlage kopieren').first().json.id }}/export?format=pdf"
+            },
+            {
+              "key": "Quelle|rich_text",
+              "textContent": "={{ $('Start (von Workflow B)').first().json.quellen }}"
+            },
+            {
+              "key": "Prüfdatum|date",
+              "includeTime": false,
+              "date": "={{ $now.toISODate() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1655a498-e9d0-471d-97dc-a91499053cde",
+      "name": "In Bibliothek ablegen (Notion)",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        1760,
+        200
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "d116f5a6-f33a-4bb1-a2a4-0f6a0ad17faf",
+      "name": "Abgelehnt – nichts ablegen",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Workflow C: Folienerstellung (Unter-Workflow)\nWird von **Workflow B** aufgerufen und bekommt fertige Inhalte (Platzhalter für Folien und Quick-Info).\n1. Kopiert die Google-Vorlagen (Folien v2, Quick-Info) in „Bibliothek (fertige Bausteine)“ und füllt sie.\n2. Freigabe per Mail (Freigabestufe A).\n3. Freigegeben → Notion-Eintrag Typ „Schulungsbaustein“, Status „Zur Prüfung“. Nach deiner Prüfung in Notion auf „Freigegeben“ setzen und **Workflow A** ausführen → der Baustein fließt in die Vektordatenbank zurück.\n\nKann später auch von anderen Workflows genutzt werden (z. B. Kundenpräsentationen).\nZugangsdaten: Google Drive, Slides, Docs, Gmail, Notion. **Workflow speichern** (nicht aktivieren nötig) – B ruft ihn über die ID auf.",
+        "height": 500,
+        "width": 620,
+        "color": 6
+      },
+      "id": "af599bd7-d6ef-41fd-87bf-2937a322b765",
+      "name": "Workflow C – so nutzen",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -280
+      ]
+    }
+  ],
+  "connections": {
+    "Start (von Workflow B)": {
+      "main": [
+        [
+          {
+            "node": "Konfiguration C",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Konfiguration C": {
+      "main": [
+        [
+          {
+            "node": "Folien-Vorlage kopieren",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Folien-Vorlage kopieren": {
+      "main": [
+        [
+          {
+            "node": "Quick-Info-Vorlage kopieren",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quick-Info-Vorlage kopieren": {
+      "main": [
+        [
+          {
+            "node": "Folien füllen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Folien füllen": {
+      "main": [
+        [
+          {
+            "node": "Quick-Info füllen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quick-Info füllen": {
+      "main": [
+        [
+          {
+            "node": "Freigabe per Mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Freigabe per Mail": {
+      "main": [
+        [
+          {
+            "node": "Freigegeben?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Freigegeben?": {
+      "main": [
+        [
+          {
+            "node": "In Bibliothek ablegen (Notion)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Abgelehnt – nichts ablegen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

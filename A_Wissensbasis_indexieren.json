@@ -1,0 +1,584 @@
+{
+  "name": "v4.1-A Wissensbasis indexieren (Notion + Lernskripte)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a1cbcaa6-0b6a-4386-aa15-6da20a3d6c6c",
+      "name": "Start (manuell)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9089298f-b4ba-4893-8d1e-e7a78e2547fd",
+              "name": "qdrant_url",
+              "value": "http://host.docker.internal:6333",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "e1b6f6c0-1c25-4b21-8fd9-e8e356d6332b",
+      "name": "Konfiguration A",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "={{ $json.qdrant_url }}/collections/wissensbasis_schulung",
+        "options": {}
+      },
+      "id": "de81354b-0b57-4464-bff1-9107ddb5a4a1",
+      "name": "Sammlung leeren (Qdrant)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "HIER_NOTION_DATENQUELLE_ID",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "270d681e-f41c-4b8f-ba3c-7a9f5cd966d4",
+      "name": "Wissensbasis lesen (Notion)",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        660,
+        300
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Nur freigegebene Einträge indexieren – Notion bleibt die geprüfte Quelle\nconst wort = s => String(s || '').toLowerCase();\nconst feld = (j, name) => {\n  const key = Object.keys(j).find(k => wort(k).replace(/^property_/, '') === name);\n  let v = key ? j[key] : '';\n  if (Array.isArray(v)) v = v.join(', ');\n  if (v && typeof v === 'object') v = v.start || v.name || JSON.stringify(v);\n  return v || '';\n};\nconst out = [];\nfor (const i of $input.all()) {\n  const j = i.json;\n  const e = {\n    notion_id: j.id || '',\n    titel: feld(j, 'titel') || j.name || '',\n    kategorie: feld(j, 'kategorie'),\n    inhalt: feld(j, 'inhalt'),\n    quelle: feld(j, 'quelle'),\n    pruefdatum: feld(j, 'prüfdatum') || feld(j, 'pruefdatum'),\n    rechtsstand: feld(j, 'rechtsstand'),\n    status: feld(j, 'status'),\n    typ: feld(j, 'typ'),\n  };\n  if (wort(e.status) !== 'freigegeben') continue;\n  e.text = `${e.titel}. ${e.inhalt}` + (e.rechtsstand ? ` (Rechtsstand: ${e.rechtsstand})` : '');\n  out.push({ json: e });\n}\nif (out.length === 0) throw new Error('Keine freigegebenen Einträge gefunden – nichts zu indexieren.');\nreturn out;"
+      },
+      "id": "94ae50f1-c334-443b-9351-129c2a88c230",
+      "name": "Freigegebene Einträge aufbereiten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "wissensbasis_schulung",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "5335c437-4bf2-4fd6-996f-fe0de7b0a823",
+      "name": "Vektordatenbank füllen",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "id": "4c6d2285-8e97-4ba4-b377-6913ba982d29",
+      "name": "Gemini Embeddings (A)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "notion_id",
+                "value": "={{ $json.notion_id }}"
+              },
+              {
+                "name": "titel",
+                "value": "={{ $json.titel }}"
+              },
+              {
+                "name": "kategorie",
+                "value": "={{ $json.kategorie }}"
+              },
+              {
+                "name": "quelle",
+                "value": "={{ $json.quelle }}"
+              },
+              {
+                "name": "pruefdatum",
+                "value": "={{ $json.pruefdatum }}"
+              },
+              {
+                "name": "rechtsstand",
+                "value": "={{ $json.rechtsstand }}"
+              },
+              {
+                "name": "typ",
+                "value": "={{ $json.typ }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "62721c13-51ba-48f6-8082-6130c64b92ef",
+      "name": "Eintrag als Dokument",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1,
+      "position": [
+        1240,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": 2000,
+        "chunkOverlap": 0,
+        "options": {}
+      },
+      "id": "b68f0d20-9654-4957-9611-e4d36175ea2a",
+      "name": "Textteiler",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "'HIER_ORDNER_ID_LERNSKRIPTE' in parents and mimeType='application/pdf' and trashed=false"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name,modifiedTime)"
+            },
+            {
+              "name": "pageSize",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "712a6034-8f90-467e-a812-d33f9b3b012b",
+      "name": "Skripte auflisten (Drive)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1360,
+        300
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Eine Zeile pro PDF-Datei\nreturn ($input.first().json.files || []).map(f => ({ json: f }));"
+      },
+      "id": "d58b4db0-7e7b-4e62-9cf3-281f3ddf863a",
+      "name": "Dateien einzeln",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}?alt=media",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "16f5a46f-9fe9-4d58-9adb-efcc5f8c51cc",
+      "name": "Skript herunterladen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1800,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "id": "9e25f921-a3fb-44a8-953c-1f7ca9c897ef",
+      "name": "Text aus PDF",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        2020,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Text der Lernskripte bereinigen und mit Quelle versehen\nconst dateien = $('Dateien einzeln').all();\nconst out = [];\n$input.all().forEach((it, i) => {\n  const f = dateien[i] ? dateien[i].json : {};\n  let text = String(it.json.text || '')\n    .replace(/\\r/g, '')\n    .replace(/[ \\t]+/g, ' ')\n    .replace(/\\n\\s*\\d{1,3}\\s*\\n/g, '\\n')      // einzelne Seitenzahlen\n    .replace(/\\n{3,}/g, '\\n\\n')\n    .trim();\n  const titel = String(f.name || 'Lernskript').replace(/\\.pdf$/i, '');\n  if (text.length < 200) return;              // z. B. eingescannte PDFs ohne Text\n  out.push({ json: {\n    titel, text,\n    quelle: 'Lernskript: ' + titel,\n    kategorie: 'Lernskript', typ: 'Lernskript',\n    pruefdatum: String(f.modifiedTime || '').slice(0, 10),\n    rechtsstand: '',\n  } });\n});\nreturn out;"
+      },
+      "id": "c0cfc2f5-1fa7-45ff-a1f4-42a75e4da601",
+      "name": "Skripttext aufbereiten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "wissensbasis_schulung",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "456df91d-12d3-4d66-a4ce-e015abed5b78",
+      "name": "Skripte in Vektordatenbank",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1,
+      "position": [
+        2480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "id": "322f8f62-1583-499e-9ada-d03ef3164830",
+      "name": "Gemini Embeddings (Skripte)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2400,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "titel",
+                "value": "={{ $json.titel }}"
+              },
+              {
+                "name": "kategorie",
+                "value": "={{ $json.kategorie }}"
+              },
+              {
+                "name": "quelle",
+                "value": "={{ $json.quelle }}"
+              },
+              {
+                "name": "pruefdatum",
+                "value": "={{ $json.pruefdatum }}"
+              },
+              {
+                "name": "rechtsstand",
+                "value": "={{ $json.rechtsstand }}"
+              },
+              {
+                "name": "typ",
+                "value": "={{ $json.typ }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "1b8ad056-4460-4daa-b514-5d782a4a7b38",
+      "name": "Skript als Dokument",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1,
+      "position": [
+        2600,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": 1200,
+        "chunkOverlap": 150,
+        "options": {}
+      },
+      "id": "32bedd15-8bd6-40b9-a597-063e130212d4",
+      "name": "Textteiler Skripte",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        2680,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Workflow A: Wissensbasis indexieren\n1. Leert die Qdrant-Sammlung „wissensbasis_schulung“ (damit keine doppelten oder gesperrten Einträge bleiben).\n2. Liest **nur freigegebene** Einträge aus Notion.\n3. Gemini wandelt sie in Vektoren um, Qdrant speichert sie dauerhaft – mit Titel, Quelle, Prüfdatum, Rechtsstand.\n4. **Zweig 2:** liest alle PDFs aus dem Drive-Ordner „Lernskripte für die Wissensbasis“, zieht den Text heraus, teilt ihn in Abschnitte (ca. 1.200 Zeichen) und speichert sie mit Quelle „Lernskript: <Dateiname>“.\nNeue Skripte: einfach als PDF in den Ordner legen und Workflow A erneut ausführen.\n\n**Wann ausführen:** nach jeder Freigabe oder Sperrung in Notion.\n\n**Qdrant-Adresse** in „Konfiguration A“ und in der Qdrant-Verbindung: n8n in Docker → `http://host.docker.internal:6333`, n8n ohne Docker → `http://localhost:6333`.\nZugangsdaten: Notion, Google Gemini, Qdrant API, Google Drive.",
+        "height": 500,
+        "width": 620,
+        "color": 6
+      },
+      "id": "83a96633-3099-4b7e-8b3f-425ba0b78908",
+      "name": "Workflow A – so nutzen",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ]
+    }
+  ],
+  "connections": {
+    "Start (manuell)": {
+      "main": [
+        [
+          {
+            "node": "Konfiguration A",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Konfiguration A": {
+      "main": [
+        [
+          {
+            "node": "Sammlung leeren (Qdrant)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sammlung leeren (Qdrant)": {
+      "main": [
+        [
+          {
+            "node": "Wissensbasis lesen (Notion)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wissensbasis lesen (Notion)": {
+      "main": [
+        [
+          {
+            "node": "Freigegebene Einträge aufbereiten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Freigegebene Einträge aufbereiten": {
+      "main": [
+        [
+          {
+            "node": "Vektordatenbank füllen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Embeddings (A)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Vektordatenbank füllen",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Eintrag als Dokument": {
+      "ai_document": [
+        [
+          {
+            "node": "Vektordatenbank füllen",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Textteiler": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Eintrag als Dokument",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vektordatenbank füllen": {
+      "main": [
+        [
+          {
+            "node": "Skripte auflisten (Drive)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skripte auflisten (Drive)": {
+      "main": [
+        [
+          {
+            "node": "Dateien einzeln",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dateien einzeln": {
+      "main": [
+        [
+          {
+            "node": "Skript herunterladen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skript herunterladen": {
+      "main": [
+        [
+          {
+            "node": "Text aus PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text aus PDF": {
+      "main": [
+        [
+          {
+            "node": "Skripttext aufbereiten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skripttext aufbereiten": {
+      "main": [
+        [
+          {
+            "node": "Skripte in Vektordatenbank",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Embeddings (Skripte)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Skripte in Vektordatenbank",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skript als Dokument": {
+      "ai_document": [
+        [
+          {
+            "node": "Skripte in Vektordatenbank",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Textteiler Skripte": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Skript als Dokument",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

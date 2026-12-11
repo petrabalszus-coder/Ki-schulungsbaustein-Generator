@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" font-family="Arial, sans-serif">
+<rect width="900" height="420" fill="#FFFFFF"/>
+<defs><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6B6480"/></marker></defs>
+<text x="30" y="40" font-size="20" font-weight="bold" fill="#3D3552">KI-Schulungsbaustein-Generator – Architektur</text>
+<g stroke="#6B6480" stroke-width="1.6" fill="none">
+<path d="M220 140H300" marker-end="url(#p)"/><path d="M500 140H580" marker-end="url(#p)"/>
+<path d="M680 180V250" marker-end="url(#p)"/><path d="M580 300H500" marker-end="url(#p)"/>
+<path d="M300 300H220" marker-end="url(#p)"/><path d="M120 250V180" marker-end="url(#p)" stroke-dasharray="6 5"/>
+</g>
+<g font-size="13" fill="#3D3552" text-anchor="middle">
+<rect x="20" y="100" width="200" height="80" rx="10" fill="#C7D3DF"/><text x="120" y="135" font-weight="bold" font-size="15">Quellen</text><text x="120" y="157">Notion-Kernaussagen</text><text x="120" y="173">+ Lernskripte (PDF, Drive)</text>
+<rect x="300" y="100" width="200" height="80" rx="10" fill="#C9B8E8"/><text x="400" y="135" font-weight="bold" font-size="15">Workflow A</text><text x="400" y="157">Wissensbasis indexieren</text><text x="400" y="173">Gemini-Embeddings</text>
+<rect x="580" y="100" width="200" height="80" rx="10" fill="#C7D3DF"/><text x="680" y="135" font-weight="bold" font-size="15">Qdrant</text><text x="680" y="157">Vektordatenbank</text><text x="680" y="173">lokal in Docker</text>
+<rect x="580" y="250" width="200" height="100" rx="10" fill="#C9B8E8"/><text x="680" y="283" font-weight="bold" font-size="15">Workflow B</text><text x="680" y="305">Formular → Suche → KI 1</text><text x="680" y="321">Folien + Quick-Info → KI 2</text><text x="680" y="337">Sprechtexte</text>
+<rect x="300" y="250" width="200" height="100" rx="10" fill="#C9B8E8"/><text x="400" y="283" font-weight="bold" font-size="15">Workflow C</text><text x="400" y="305">Google Slides + Docs füllen</text><text x="400" y="321">Freigabe per Mail</text><text x="400" y="337">(Mensch entscheidet)</text>
+<rect x="20" y="250" width="200" height="100" rx="10" fill="#C7D3DF"/><text x="120" y="283" font-weight="bold" font-size="15">Bibliothek</text><text x="120" y="305">Drive-Ordner + Notion</text><text x="120" y="321">Status „Zur Prüfung“</text>
+</g>
+<g font-size="12" fill="#6B6480">
+<text x="692" y="222">Treffer ab Ähnlichkeit 0,70</text>
+<text x="132" y="222">nach Prüfung zurück in die Wissensbasis</text>
+<text x="30" y="395">Stopps in B: sensible Eingabe · zu wenig Wissen · KI-Fehler (Ersatzmodell Gemini) – jeweils mit Mail</text>
+</g>
+</svg>

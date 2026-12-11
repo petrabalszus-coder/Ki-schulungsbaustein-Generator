@@ -1,0 +1,8 @@
+﻿Titel;Kategorie;Inhalt;Quelle;Prüfdatum;Rechtsstand;Status;Typ
+Die KI schlägt vor, der Mensch prüft;Methode;Jede KI-Ausgabe wird vor dem Versand von einem Menschen geprüft und freigegeben.;Skript KI-Manager;2026-12-01;;Freigegeben;Kernaussage
+Freigabestufe je nach Risiko festlegen;Methode;Das Freigabemodell regelt, wie viel menschliche Prüfung eine KI-Ausgabe braucht.;Lerneinheit Freigabemodell;2026-12-03;;Freigegeben;Kernaussage
+Prozesse nach Nutzen und Machbarkeit auswählen;Methode;Mit der Value-Feasibility-Matrix zuerst Abläufe mit hohem Nutzen und guter Machbarkeit wählen.;Lerneinheit Priorisierung;2026-12-05;;Freigegeben;Kernaussage
+Komplizierte Vorhaben gut planbar;Methode;Stacey-Matrix: Bei klaren Anforderungen und bekannter Technik passt ein planbares Vorgehen.;Skript Stacey-Matrix;2026-05-10;;Freigegeben;Kernaussage
+KI-Kompetenz der Mitarbeitenden fördern;Recht;Unternehmen, die KI einsetzen, fördern die KI-Kompetenz ihres Personals.;IHK, TÜV;2026-12-09;Art. 4 KI-Verordnung, Stand 12/2026;Freigegeben;Kernaussage
+Pilot: kein Versand ohne Freigabe;Praxisbeispiel;Im Praxisprojekt ging jede KI-Antwort erst nach Freigabe per Mail hinaus.;Praxisprojekt Tag 1–8;2026-12-03;;Freigegeben;Kernaussage
+Keine Kundendaten in öffentliche KI-Dienste;Recht;Personenbezogene Daten nur in freigegebene Werkzeuge eingeben.;;;DSGVO, Stand 12/2026;Entwurf;Kernaussage

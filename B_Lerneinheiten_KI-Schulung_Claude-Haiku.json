@@ -1,0 +1,823 @@
+{
+  "name": "v4.2-B Lerneinheiten KI-Schulung (Qdrant, Claude Haiku 5.5)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Lerneinheit KI-Schulung erstellen",
+        "formDescription": "Lerneinheit wählen, bei Bedarf Thema schärfen. Bitte keine Kunden- oder Personennamen.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Lerneinheit",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "KI-Grundlagen: Was KI kann und was nicht"
+                  },
+                  {
+                    "option": "Freigabemodell und Human Oversight"
+                  },
+                  {
+                    "option": "KI-Kompetenz im Betrieb fördern (Art. 4 KI-Verordnung)"
+                  },
+                  {
+                    "option": "Prozesse für KI auswählen und priorisieren"
+                  },
+                  {
+                    "option": "KI und Datenschutz im Arbeitsalltag"
+                  },
+                  {
+                    "option": "Veränderung begleiten: Akzeptanz im Team"
+                  },
+                  {
+                    "option": "Eigenes Thema (unten eintragen)"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Thema",
+              "placeholder": "optional: Schwerpunkt oder eigenes Thema"
+            },
+            {
+              "fieldLabel": "Stichworte",
+              "fieldType": "textarea",
+              "placeholder": "z. B. KI schlägt vor, Mensch prüft, Freigabe"
+            },
+            {
+              "fieldLabel": "Zielgruppe",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Mitarbeitende ohne KI-Vorwissen"
+                  },
+                  {
+                    "option": "Führungskräfte"
+                  },
+                  {
+                    "option": "Gemischte Gruppe"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Lernziel",
+              "placeholder": "Was sollen die Teilnehmenden danach können?"
+            }
+          ]
+        },
+        "options": {
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Danke! Der Entwurf kommt zur Freigabe per Mail."
+            }
+          }
+        }
+      },
+      "id": "0eb75674-aeb1-45ed-8597-f7ff84274b4d",
+      "name": "Formular: Lerneinheit",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "c0929782-e00c-45a9-a577-8b5d4c30b00c"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a953f7fe-7a89-44dc-abcf-427d45a501e2",
+              "name": "freigabe_email",
+              "value": "HIER_DEINE_EMAIL",
+              "type": "string"
+            },
+            {
+              "id": "65855b45-42ec-4d13-86f9-463e26d87766",
+              "name": "mindest_aehnlichkeit",
+              "value": 0.7,
+              "type": "number"
+            },
+            {
+              "id": "4570f081-2b30-409d-bcba-d95ce1381c3a",
+              "name": "treffer_max",
+              "value": 8,
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "7ce76849-08dc-45fc-9489-29c981b7e3b8",
+      "name": "Konfiguration B",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Einfacher Filter gegen Kunden- und Personendaten (Testfall T4)\nconst j = $input.first().json;\nconst thema = (j['Thema'] || '').trim() || String(j['Lerneinheit'] || '').replace(' (unten eintragen)', '');\nconst text = `${thema} ${j['Stichworte'] || ''}`;\nconst muster = [\n  { re: /[\\w.+-]+@[\\w-]+\\.[\\w.]+/, grund: 'E-Mail-Adresse' },\n  { re: /\\+?\\d[\\d\\s\\/-]{6,}\\d/, grund: 'Telefonnummer' },\n  { re: /\\b(GmbH|AG|KG|OHG|e\\.\\s?K\\.|UG)\\b/, grund: 'Firmenname' },\n  { re: /\\b(Herr|Frau)\\s+[A-ZÄÖÜ][a-zäöüß]+/, grund: 'Personenname' },\n];\nconst treffer = muster.filter(m => m.re.test(text)).map(m => m.grund);\nreturn [{ json: { ...j, Thema: thema, suchtext: `${j['Lerneinheit']}. ${thema}. ${j['Stichworte'] || ''}`, sensibel: treffer.length > 0, sensibel_grund: treffer.join(', ') } }];"
+      },
+      "id": "443d929a-7652-4117-b210-26a651aa762f",
+      "name": "Eingabe prüfen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8456173f-d9d2-46a2-b8a2-ab526dc8f4d8",
+              "leftValue": "={{ $json.sensibel }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "ae803148-71bc-4a66-815e-db8e2d80b21e",
+      "name": "Sensible Daten?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Konfiguration B').first().json.freigabe_email }}",
+        "subject": "=Lerneinheit gestoppt: sensible Eingabe",
+        "emailType": "text",
+        "message": "=Der Workflow wurde vor der KI gestoppt.\n\nGefunden: {{ $json.sensibel_grund }}\nThema: {{ $json.Thema }}\n\nBitte ohne Kunden- oder Personendaten neu eingeben. Es wurde nichts gespeichert.",
+        "options": {}
+      },
+      "id": "d6c56a10-543e-4352-ac40-1c427abb2bbb",
+      "name": "Hinweis: sensible Eingabe",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "wissensbasis_schulung",
+          "mode": "id"
+        },
+        "prompt": "={{ $json.suchtext }}",
+        "topK": 12,
+        "options": {}
+      },
+      "id": "b0aef9ad-4eb4-4068-b0b1-e11a6dc5a037",
+      "name": "Wissen suchen (Vektordatenbank)",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1,
+      "position": [
+        880,
+        380
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "id": "69310bc3-b306-4142-8a32-0a1e1d9a255f",
+      "name": "Gemini Embeddings (B)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        880,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Treffer aus der Vektordatenbank aufbereiten: nur ähnliche Einträge, alte Einträge markieren\nconst ein = $('Eingabe prüfen').first().json;\nconst cfg = $('Konfiguration B').first().json;\nconst minScore = Number(cfg.mindest_aehnlichkeit ?? 0.70);\nconst heute = new Date();\nconst treffer = $input.all().map(i => i.json)\n  .filter(j => j && j.document)\n  .map(j => {\n    const m = j.document.metadata || {};\n    const d = new Date(m.pruefdatum);\n    return {\n      titel: m.titel || '', inhalt: j.document.pageContent || '', quelle: m.quelle || '',\n      pruefdatum: m.pruefdatum || '', rechtsstand: m.rechtsstand || '', kategorie: m.kategorie || '', typ: m.typ || '',\n      score: Math.round((j.score || 0) * 100) / 100,\n      alt: !isNaN(d) && (heute - d) / 86400000 > 183,\n    };\n  })\n  .filter(e => e.score >= minScore)\n  .sort((a, b) => b.score - a.score)\n  .slice(0, Number(cfg.treffer_max || 6));\n\nconst wissenstext = treffer.map((e, i) =>\n  `[${i + 1}]${e.typ === 'Lernskript' ? ' [Lernskript-Auszug]' : ' [Kernaussage]'} ${e.inhalt} (Quelle: ${e.quelle || 'fehlt'}; geprüft: ${e.pruefdatum || 'unbekannt'}` +\n  `${e.rechtsstand ? '; Rechtsstand: ' + e.rechtsstand : ''}; Ähnlichkeit: ${e.score})` +\n  `${e.alt ? ' – ACHTUNG: älter als 6 Monate' : ''}`\n).join('\\n');\n\nreturn [{ json: { ...ein, anzahl: treffer.length, eintraege: treffer, wissenstext } }];"
+      },
+      "id": "996b9075-3f90-4f5e-ab30-7ed23a2a9f8d",
+      "name": "Wissen auswählen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "de81a1bc-8404-49b1-90b1-9228203a6603",
+              "leftValue": "={{ $json.anzahl }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "fdd98d56-446d-435e-b395-0778a39a7810",
+      "name": "Wissen vorhanden?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Konfiguration B').first().json.freigabe_email }}",
+        "subject": "=Kein Wissen zum Thema „{{ $json.Thema }}“",
+        "emailType": "text",
+        "message": "=Die Vektordatenbank hat keinen ausreichend ähnlichen, freigegebenen Eintrag gefunden.\nEs wurde kein Baustein erstellt – die KI erfindet keine Fakten.\n\nBitte Einträge in Notion anlegen und freigeben, danach Workflow A (Indexieren) ausführen.",
+        "options": {}
+      },
+      "id": "be51c57b-6380-449a-85ad-afa182ba9492",
+      "name": "Hinweis: kein Wissen",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1320,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Du erstellst die Folien und die Quick-Info für einen Schulungsbaustein zur KI-Einführung in kleinen und mittleren Unternehmen.\n\nLerneinheit: {{ $json.Lerneinheit }}\nThema: {{ $json.Thema }}\nStichworte: {{ $json.Stichworte }}\nZielgruppe: {{ $json.Zielgruppe }}\nLernziel: {{ $json.Lernziel }}\n\nRegeln:\n* Verwende ausschließlich Fakten aus den Wissenseinträgen unten. Erfinde nichts: keine Zahlen, Fristen, Bußgelder oder Paragrafen ohne Eintrag.\n* Setze wissen_ausreichend nur auf false, wenn die Einträge das Kernthema nicht abdecken. Fehlen nur einzelne Stichworte, bleibt der Wert true und du nennst die Lücke in hinweise.\n* Nenne in quellen die Quellen der genutzten Einträge. Hat ein Eintrag einen Rechtsstand, gehört er mit in die Quelle, z. B. „IHK, TÜV (Art. 4 KI-Verordnung, Stand 12/2026)“.\n* Übertreibe keine Aussage: Steht im Eintrag „fördern“, schreibe nicht „Voraussetzung“ oder „Pflicht“.\n* Ist ein Eintrag mit ACHTUNG markiert, schreibe in hinweise „bitte prüfen: <Titel>“. Solche Prüfhinweise gehören NUR in hinweise, niemals auf Folien oder in die Quick-Info.\n* Nutze nur Einträge, die wirklich zum Thema passen; die Ähnlichkeitsangabe hilft dabei.\n* Einträge mit [Lernskript-Auszug] stammen aus Kursunterlagen: gib sie in eigenen Worten wieder, übernimm keine wörtlichen Passagen und keine Namen von Firmen oder Personen aus Fallbeispielen. Nenne als Quelle den Skriptnamen.\n* Einträge mit [Kernaussage] sind von mir geprüft und haben Vorrang, wenn sich etwas widerspricht.\n* Einfache, klare Sprache für die Zielgruppe, Sie-Form, kurze Sätze.\n* titel höchstens 60 Zeichen; jeder Stichpunkt höchstens 80 Zeichen; höchstens 4 Stichpunkte je Kerninhalt.\n* Genau 3 lernziele, genau 3 kerninhalte, je 3 Punkte in gilt und gilt_nicht.\n* gilt = Regeln, die im Arbeitsalltag immer einzuhalten sind (Do's), z. B. „Jede KI-Ausgabe wird vor dem Versand geprüft.“\n* gilt_nicht = Verhaltensweisen, die nicht erlaubt sind (Don'ts), z. B. „Kein Versand ohne Freigabe.“\n* gilt und gilt_nicht beschreiben KEINEN Geltungsbereich (nicht „gilt für …“ oder „gilt nicht für …“) und nur Regeln, die sich aus den Wissenseinträgen ergeben.\n* quickinfo: jeder Abschnitt höchstens 3 kurze Sätze, regeln genau 3 Punkte.\n\nAntworte ausschließlich mit einem JSON-Objekt, ohne Einleitung und ohne Markdown, in genau dieser Form:\n{\"wissen_ausreichend\": true, \"titel\": \"\", \"untertitel\": \"\", \"lernziele\": [\"\", \"\", \"\"], \"warum\": \"\", \"kerninhalte\": [{\"titel\": \"\", \"punkte\": [\"\"]}], \"gilt\": [\"\", \"\", \"\"], \"gilt_nicht\": [\"\", \"\", \"\"], \"zusammenfassung\": \"\", \"quellen\": [\"\"], \"quickinfo\": {\"nutzen\": \"\", \"betrieb\": \"\", \"regeln\": [\"\", \"\", \"\"], \"fehler\": \"\", \"weiterfuehrend\": \"\"}, \"hinweise\": \"\"}\n\nWissenseinträge:\n{{ $json.wissenstext }}"
+      },
+      "id": "7c7e843b-5177-4d24-bb58-6accbb3e7f37",
+      "name": "KI 1: Folien und Quick-Info",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1540,
+        300
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-haiku-5-5",
+          "mode": "id"
+        },
+        "options": {
+          "maxTokensToSample": 8000,
+          "temperature": 0.2
+        }
+      },
+      "id": "6f9dc03f-5a71-445f-87a0-473946313eed",
+      "name": "Claude Haiku 1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1540,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Du erstellst die Folien und die Quick-Info für einen Schulungsbaustein zur KI-Einführung in kleinen und mittleren Unternehmen.\n\nLerneinheit: {{ $('Wissen auswählen').first().json.Lerneinheit }}\nThema: {{ $('Wissen auswählen').first().json.Thema }}\nStichworte: {{ $('Wissen auswählen').first().json.Stichworte }}\nZielgruppe: {{ $('Wissen auswählen').first().json.Zielgruppe }}\nLernziel: {{ $('Wissen auswählen').first().json.Lernziel }}\n\nRegeln:\n* Verwende ausschließlich Fakten aus den Wissenseinträgen unten. Erfinde nichts: keine Zahlen, Fristen, Bußgelder oder Paragrafen ohne Eintrag.\n* Setze wissen_ausreichend nur auf false, wenn die Einträge das Kernthema nicht abdecken. Fehlen nur einzelne Stichworte, bleibt der Wert true und du nennst die Lücke in hinweise.\n* Nenne in quellen die Quellen der genutzten Einträge. Hat ein Eintrag einen Rechtsstand, gehört er mit in die Quelle, z. B. „IHK, TÜV (Art. 4 KI-Verordnung, Stand 12/2026)“.\n* Übertreibe keine Aussage: Steht im Eintrag „fördern“, schreibe nicht „Voraussetzung“ oder „Pflicht“.\n* Ist ein Eintrag mit ACHTUNG markiert, schreibe in hinweise „bitte prüfen: <Titel>“. Solche Prüfhinweise gehören NUR in hinweise, niemals auf Folien oder in die Quick-Info.\n* Nutze nur Einträge, die wirklich zum Thema passen; die Ähnlichkeitsangabe hilft dabei.\n* Einträge mit [Lernskript-Auszug] stammen aus Kursunterlagen: gib sie in eigenen Worten wieder, übernimm keine wörtlichen Passagen und keine Namen von Firmen oder Personen aus Fallbeispielen. Nenne als Quelle den Skriptnamen.\n* Einträge mit [Kernaussage] sind von mir geprüft und haben Vorrang, wenn sich etwas widerspricht.\n* Einfache, klare Sprache für die Zielgruppe, Sie-Form, kurze Sätze.\n* titel höchstens 60 Zeichen; jeder Stichpunkt höchstens 80 Zeichen; höchstens 4 Stichpunkte je Kerninhalt.\n* Genau 3 lernziele, genau 3 kerninhalte, je 3 Punkte in gilt und gilt_nicht.\n* gilt = Regeln, die im Arbeitsalltag immer einzuhalten sind (Do's), z. B. „Jede KI-Ausgabe wird vor dem Versand geprüft.“\n* gilt_nicht = Verhaltensweisen, die nicht erlaubt sind (Don'ts), z. B. „Kein Versand ohne Freigabe.“\n* gilt und gilt_nicht beschreiben KEINEN Geltungsbereich (nicht „gilt für …“ oder „gilt nicht für …“) und nur Regeln, die sich aus den Wissenseinträgen ergeben.\n* quickinfo: jeder Abschnitt höchstens 3 kurze Sätze, regeln genau 3 Punkte.\n\nAntworte ausschließlich mit einem JSON-Objekt, ohne Einleitung und ohne Markdown, in genau dieser Form:\n{\"wissen_ausreichend\": true, \"titel\": \"\", \"untertitel\": \"\", \"lernziele\": [\"\", \"\", \"\"], \"warum\": \"\", \"kerninhalte\": [{\"titel\": \"\", \"punkte\": [\"\"]}], \"gilt\": [\"\", \"\", \"\"], \"gilt_nicht\": [\"\", \"\", \"\"], \"zusammenfassung\": \"\", \"quellen\": [\"\"], \"quickinfo\": {\"nutzen\": \"\", \"betrieb\": \"\", \"regeln\": [\"\", \"\", \"\"], \"fehler\": \"\", \"weiterfuehrend\": \"\"}, \"hinweise\": \"\"}\n\nWissenseinträge:\n{{ $('Wissen auswählen').first().json.wissenstext }}"
+      },
+      "id": "bd131e30-706f-4975-8c8e-f85fffe407e3",
+      "name": "KI 1 Ersatz (Gemini)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1540,
+        700
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "maxOutputTokens": 8000,
+          "temperature": 0.2
+        }
+      },
+      "id": "9d8d6141-16da-4f36-81bd-c17ca2820e62",
+      "name": "Gemini 1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "function parseJson(t) {\n  t = String(t || '').replace(/<think>[\\s\\S]*?<\\/think>/g, '').replace(/```json|```/g, '');\n  const a = t.indexOf('{'), b = t.lastIndexOf('}');\n  if (a < 0 || b < a) throw new Error('KI-Antwort enthält kein JSON. Anfang der Antwort: ' + t.slice(0, 300));\n  return JSON.parse(t.slice(a, b + 1));\n}\n\n// Folien-Entwurf aus der KI-Antwort lesen (Groq oder Ersatz)\nconst folien = parseJson($input.first().json.text);\nreturn [{ json: { folien } }];"
+      },
+      "id": "e5fceb3d-7b76-4fa9-bb29-ecd01e3ef43e",
+      "name": "Folien prüfen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "55f51eb3-f22e-4a9a-a712-5b6486aac206",
+              "leftValue": "={{ $json.folien.wissen_ausreichend }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "6e1e7703-5fbb-4400-92c7-b3e88ea851d6",
+      "name": "Wissen ausreichend?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1980,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Konfiguration B').first().json.freigabe_email }}",
+        "subject": "=Zu wenig Wissen für „{{ $('Wissen auswählen').first().json.Thema }}“",
+        "emailType": "text",
+        "message": "=Die KI meldet, dass die gefundenen Einträge für einen Baustein nicht ausreichen.\n\nHinweis der KI: {{ $json.folien.hinweise }}\n\nEs wurden keine Dateien erstellt und keine weiteren KI-Aufrufe gemacht.\nBitte Wissen in Notion ergänzen, freigeben und Workflow A ausführen.",
+        "options": {}
+      },
+      "id": "318e87dc-c468-4cf3-b4f5-89e8c86850b3",
+      "name": "Hinweis: zu wenig Wissen",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1980,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Schreibe die Sprechtexte für die 8 Folien eines Schulungsbausteins. Sie werden später eingesprochen.\n\nZielgruppe: {{ $('Wissen auswählen').first().json.Zielgruppe }}\nFolieninhalt (JSON): {{ JSON.stringify($json.folien) }}\n\nRegeln:\n* Genau 8 Texte in dieser Reihenfolge: 1 Titel, 2 Lernziele, 3 Warum, 4 bis 6 Kerninhalte 1 bis 3, 7 Das gilt / das gilt nicht, 8 Zusammenfassung.\n* Jeder Text 60 bis 120 Wörter, gesprochene Sprache, Sie-Form, kurze Sätze.\n* Jeder Text erklärt nur die Inhalte seiner Folie, mit anderen Worten.\n* Keine neuen Fakten, Beispiele, Branchen, Dokumentarten oder Situationen, die nicht auf der Folie stehen.\n* Keine Übertreibungen: Formulierungen wie „Pflicht“, „unbedingt“ oder „Voraussetzung“ nur, wenn sie auf der Folie stehen.\n\nAntworte ausschließlich mit einem JSON-Objekt, ohne Einleitung und ohne Markdown:\n{\"sprechtexte\": [\"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\"]}"
+      },
+      "id": "d26fc3b5-3529-44b0-bce6-f1fc9f90b4e6",
+      "name": "KI 2: Sprechtexte",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        2200,
+        300
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-haiku-5-5",
+          "mode": "id"
+        },
+        "options": {
+          "maxTokensToSample": 8000,
+          "temperature": 0.2
+        }
+      },
+      "id": "9ac3d7f4-5593-4090-8c7b-97167f020e05",
+      "name": "Claude Haiku 2",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        2200,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Schreibe die Sprechtexte für die 8 Folien eines Schulungsbausteins. Sie werden später eingesprochen.\n\nZielgruppe: {{ $('Wissen auswählen').first().json.Zielgruppe }}\nFolieninhalt (JSON): {{ JSON.stringify($('Folien prüfen').first().json.folien) }}\n\nRegeln:\n* Genau 8 Texte in dieser Reihenfolge: 1 Titel, 2 Lernziele, 3 Warum, 4 bis 6 Kerninhalte 1 bis 3, 7 Das gilt / das gilt nicht, 8 Zusammenfassung.\n* Jeder Text 60 bis 120 Wörter, gesprochene Sprache, Sie-Form, kurze Sätze.\n* Jeder Text erklärt nur die Inhalte seiner Folie, mit anderen Worten.\n* Keine neuen Fakten, Beispiele, Branchen, Dokumentarten oder Situationen, die nicht auf der Folie stehen.\n* Keine Übertreibungen: Formulierungen wie „Pflicht“, „unbedingt“ oder „Voraussetzung“ nur, wenn sie auf der Folie stehen.\n\nAntworte ausschließlich mit einem JSON-Objekt, ohne Einleitung und ohne Markdown:\n{\"sprechtexte\": [\"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\"]}"
+      },
+      "id": "a2f5b1f3-d667-4594-a583-292faf3089ff",
+      "name": "KI 2 Ersatz (Gemini)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        2200,
+        700
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "maxOutputTokens": 8000,
+          "temperature": 0.2
+        }
+      },
+      "id": "df3e1ab2-812f-49ed-a6e7-f75f501ca39e",
+      "name": "Gemini 2",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2200,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "function parseJson(t) {\n  t = String(t || '').replace(/<think>[\\s\\S]*?<\\/think>/g, '').replace(/```json|```/g, '');\n  const a = t.indexOf('{'), b = t.lastIndexOf('}');\n  if (a < 0 || b < a) throw new Error('KI-Antwort enthält kein JSON. Anfang der Antwort: ' + t.slice(0, 300));\n  return JSON.parse(t.slice(a, b + 1));\n}\n// KI-Ausgabe prüfen und Platzhalter für die Vorlagen bauen\nconst s = parseJson($input.first().json.text);\nconst o = { ...$('Folien prüfen').first().json.folien, sprechtexte: s.sprechtexte || [] };\nconst ein = $('Wissen auswählen').first().json;\nconst warn = [];\nconst k = (arr, i) => (arr && arr[i]) || {};\nconst liste = a => (a || []).map(x => '• ' + x).join('\\n');\n\nif (!o.wissen_ausreichend) warn.push('KI meldet: Wissen nicht ausreichend – ' + o.hinweise);\nif ((o.titel || '').length > 60) warn.push(`Folie 1: Titel zu lang (${o.titel.length} Zeichen)`);\n(o.kerninhalte || []).forEach((ki, i) => {\n  if ((ki.punkte || []).length > 4) warn.push(`Folie ${i + 4}: mehr als 4 Stichpunkte`);\n  (ki.punkte || []).forEach(p => { if (p.length > 80) warn.push(`Folie ${i + 4}: Stichpunkt über 80 Zeichen`); });\n});\n(o.sprechtexte || []).forEach((t, i) => {\n  const w = t.trim().split(/\\s+/).length;\n  if (w < 60 || w > 120) warn.push(`Sprechtext Folie ${i + 1}: ${w} Wörter (Soll 60–120)`);\n});\nif ((o.sprechtexte || []).length !== 8) warn.push(`Anzahl Sprechtexte: ${(o.sprechtexte || []).length} statt 8`);\nif (o.hinweise && o.wissen_ausreichend) warn.push('Hinweis der KI: ' + o.hinweise);\n\n// Rechtsstand aus den genutzten Einträgen sicher ergänzen (unabhängig von der KI)\nconst rechtsstaende = [...new Set((ein.eintraege || []).map(e => e.rechtsstand).filter(Boolean))];\nconst quellenListe = [...(o.quellen || [])];\nrechtsstaende.forEach(r => { if (!quellenListe.join(' ').includes(r)) quellenListe.push('Rechtsstand: ' + r); });\no.quellen = quellenListe;\nconst kennzeichnung = 'Mit KI-Unterstützung erstellt, fachlich geprüft.';\nconst datum = new Date().toLocaleDateString('de-DE');\n\nconst folien = {\n  S1_TITEL: o.titel, S1_UNTERTITEL: o.untertitel,\n  S2_LERNZIELE: liste(o.lernziele),\n  S3_WARUM: o.warum,\n  S4_TITEL: k(o.kerninhalte, 0).titel || '', S4_PUNKTE: liste(k(o.kerninhalte, 0).punkte),\n  S5_TITEL: k(o.kerninhalte, 1).titel || '', S5_PUNKTE: liste(k(o.kerninhalte, 1).punkte),\n  S6_TITEL: k(o.kerninhalte, 2).titel || '', S6_PUNKTE: liste(k(o.kerninhalte, 2).punkte),\n  S7_GILT: liste(o.gilt), S7_GILT_NICHT: liste(o.gilt_nicht),\n  S8_ZUSAMMENFASSUNG: o.zusammenfassung,\n  S8_QUELLEN: (o.quellen || []).join('; '),\n  S8_HINWEIS: `${kennzeichnung} Stand: ${datum}`,\n};\n(o.sprechtexte || []).forEach((t, i) => { folien[`N${i + 1}`] = t; });\n\nconst quick = {\n  Q_TITEL: o.titel,\n  Q_NUTZEN: o.quickinfo.nutzen, Q_BETRIEB: o.quickinfo.betrieb,\n  Q_REGELN: liste(o.quickinfo.regeln), Q_FEHLER: o.quickinfo.fehler,\n  Q_WEITER: `${o.quickinfo.weiterfuehrend}\\nQuellen: ${(o.quellen || []).join('; ')}`,\n  Q_HINWEIS: `${kennzeichnung} Stand: ${datum}`,\n};\n\n// Google-API: replaceAllText für Slides und Docs (gleiche Form)\nconst anfragen = m => ({ requests: Object.entries(m).map(([key, val]) => ({\n  replaceAllText: { containsText: { text: '{{' + key + '}}', matchCase: true }, replaceText: String(val ?? '') } })) });\n\nreturn [{ json: {\n  titel: o.titel,\n  dateiname: `Schulungsbaustein – ${o.titel} – ${datum}`,\n  warnungen: warn,\n  warnungen_text: warn.length ? warn.map(w => '- ' + w).join('\\n') : 'keine',\n  quellen: (o.quellen || []).join('; '),\n  zusammenfassung: o.zusammenfassung,\n  thema: ein['Thema'],\n  lerneinheit: ein['Lerneinheit'],\n  freigabe_email: $('Konfiguration B').first().json.freigabe_email,\n  slidesBody: anfragen(folien),\n  docsBody: anfragen(quick),\n} }];"
+      },
+      "id": "d5e92601-6d54-47d9-b8dd-d2f7b0cbcf7c",
+      "name": "Platzhalter bauen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "HIER_ID_VON_WORKFLOW_C",
+          "mode": "id"
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "1e5fc376-40aa-4d81-919f-d6c192c56964",
+      "name": "Folienerstellung starten (Workflow C)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2640,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Konfiguration B').first().json.freigabe_email }}",
+        "subject": "=Lerneinheit: KI-Aufruf fehlgeschlagen",
+        "emailType": "text",
+        "message": "=Hauptmodell und Ersatzmodell haben keinen verwertbaren Entwurf geliefert.\n\nThema: {{ $('Wissen auswählen').first().json.Thema }}\nFehler: {{ $json.error || JSON.stringify($json) }}\n\nEs wurde nichts gespeichert.",
+        "options": {}
+      },
+      "id": "3438eef9-510a-42e7-8021-afec75ae17ee",
+      "name": "Hinweis: KI-Fehler",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2420,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Workflow B: Lerneinheiten KI-Schulung (Inhalte)\n1. **Lerneinheit** im Formular wählen (oder eigenes Thema).\n2. **Semantische Suche** in Qdrant – findet Einträge nach Bedeutung, nicht nur nach gleichen Wörtern.\n3. Nur Treffer mit Ähnlichkeit ≥ **0,70** (max. 8) gehen an die KI – Kernaussagen aus Notion und Auszüge aus den Lernskripten (Wert in „Konfiguration B“ anpassbar).\n4. **Neu in v4:** Meldet die KI „Wissen nicht ausreichend“, stoppt der Lauf mit Hinweis-Mail (keine Dateien, kein 2. KI-Aufruf).\n5. Prüfhinweise (ACHTUNG) bleiben in der Mail, nie auf Folien.\n6. Übergibt den fertigen Inhalt an **Workflow C** (Folienerstellung).\n\n**Einrichten:** Workflow C zuerst importieren und speichern, seine ID (aus der Adresszeile) im Knoten „Folienerstellung starten“ eintragen. Mail-Adresse in „Konfiguration B“. Vorher Workflow A ausführen. Qdrant-Verbindung auswählen (gleiche wie in A).\n\n**v4.2:** Hauptmodell Claude Haiku 5.5 (Anthropic API, eigener API-Schlüssel aus console.anthropic.com), Ersatzmodell weiterhin Gemini.",
+        "height": 540,
+        "width": 700,
+        "color": 6
+      },
+      "id": "5c2cb9fd-a07d-40b9-9476-b1586e73928d",
+      "name": "Workflow B – so nutzen",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -300
+      ]
+    }
+  ],
+  "connections": {
+    "Formular: Lerneinheit": {
+      "main": [
+        [
+          {
+            "node": "Konfiguration B",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Konfiguration B": {
+      "main": [
+        [
+          {
+            "node": "Eingabe prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Eingabe prüfen": {
+      "main": [
+        [
+          {
+            "node": "Sensible Daten?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wissen suchen (Vektordatenbank)": {
+      "main": [
+        [
+          {
+            "node": "Wissen auswählen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wissen auswählen": {
+      "main": [
+        [
+          {
+            "node": "Wissen vorhanden?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Folien prüfen": {
+      "main": [
+        [
+          {
+            "node": "Wissen ausreichend?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Platzhalter bauen": {
+      "main": [
+        [
+          {
+            "node": "Folienerstellung starten (Workflow C)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sensible Daten?": {
+      "main": [
+        [
+          {
+            "node": "Hinweis: sensible Eingabe",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wissen suchen (Vektordatenbank)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Embeddings (B)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Wissen suchen (Vektordatenbank)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wissen vorhanden?": {
+      "main": [
+        [
+          {
+            "node": "KI 1: Folien und Quick-Info",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hinweis: kein Wissen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini 1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "KI 1 Ersatz (Gemini)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini 2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "KI 2 Ersatz (Gemini)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "KI 1: Folien und Quick-Info": {
+      "main": [
+        [
+          {
+            "node": "Folien prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "KI 1 Ersatz (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "KI 1 Ersatz (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "Folien prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hinweis: KI-Fehler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wissen ausreichend?": {
+      "main": [
+        [
+          {
+            "node": "KI 2: Sprechtexte",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hinweis: zu wenig Wissen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "KI 2: Sprechtexte": {
+      "main": [
+        [
+          {
+            "node": "Platzhalter bauen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "KI 2 Ersatz (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "KI 2 Ersatz (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "Platzhalter bauen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hinweis: KI-Fehler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Haiku 1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "KI 1: Folien und Quick-Info",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Haiku 2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "KI 2: Sprechtexte",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}
